@@ -1,0 +1,40 @@
+{
+  "delai_secondes": 2,
+  "duree_max_secondes": 360,
+  "baisse_mediane_pct": 40,
+  "ecart_marche_pct": 60,
+  "prix_barre_pct": 70,
+  "jours_historique_min": 7,
+  "prix_minimum": 20,
+  "alertes_max_par_passage": 10,
+  "mots_exclus": ["reconditionn", "occasion", "refurb", "licence", "coque", "housse", "etui", "protection d'ecran", "verre trempe", "valise", "coussinet"],
+  "sites": {
+    "topachat": {
+      "pages": 2,
+      "rubriques": [
+        "micro_puis_rubrique_est_w_ssd", "micro_puis_rubrique_est_wdi_sata", "micro_puis_rubrique_est_wgfx_pcie",
+        "micro_puis_rubrique_est_wpr", "micro_puis_rubrique_est_wme_ddr5", "micro_puis_rubrique_est_wme_ddr4",
+        "micro_puis_rubrique_est_w_cm_am5", "micro_puis_rubrique_est_w_cm_1851", "micro_puis_rubrique_est_w_ali",
+        "peripheriques_puis_rubrique_est_w_moni", "peripheriques_puis_rubrique_est_w_cla",
+        "peripheriques_puis_rubrique_est_w_sourisb", "peripheriques_puis_rubrique_est_wx_cas_m",
+        "ordinateurs_puis_rubrique_est_wport", "ordinateurs_puis_rubrique_est_w_pcgam_ta",
+        "ordinateurs_puis_rubrique_est_w_consport"
+      ]
+    },
+    "materiel": {
+      "pages": 1,
+      "rubriques": [
+        "disque-dur-interne/l430", "disque-ssd/l429", "processeur/l441", "memoire/l442", "carte-mere/l443",
+        "alimentation-pc/l445", "ssd-externe/l8699", "disque-dur-externe/l431", "serveur-nas/l432"
+      ]
+    },
+    "leclerc": {
+      "pages": 3,
+      "rubriques": [
+        "ecran-pc", "smartphone-telephonie", "smartphone-samsung", "iphone", "tablette-tactile", "casque", "ecouteur",
+        "enceinte", "barre-de-son", "tv", "tv-oled", "montre-connectee", "disque-dur", "imprimante",
+        "playstation-5", "nintendo-switch", "xbox-series", "videoprojecteur", "objet-connecte", "aspirateur-balai"
+      ]
+    }
+  }
+}

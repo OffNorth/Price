@@ -1,0 +1,60 @@
+name: Veille des prix
+
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      test_discord:
+        description: "Envoyer seulement un message d'essai sur Discord"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veille
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Message d'essai
+        if: ${{ inputs.test_discord }}
+        run: python -m veille --test-discord
+      - name: Reprendre l'historique
+        if: ${{ !inputs.test_discord }}
+        run: |
+          mkdir -p data
+          refs=$(git ls-remote --heads origin prix-data)
+          if [ -n "$refs" ]; then
+            git fetch --depth 1 origin prix-data
+            git show FETCH_HEAD:historique.json.gz > data/historique.json.gz
+          fi
+      - name: Scanner
+        id: scan
+        if: ${{ !inputs.test_discord }}
+        run: python -m veille
+      # La branche prix-data ne garde qu'un commit, pour que le dépôt ne grossisse pas.
+      - name: Enregistrer l'historique
+        if: ${{ !cancelled() && !inputs.test_discord && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
+        run: |
+          test -s data/alertes.json
+          cd data
+          git init -q -b prix-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add historique.json.gz alertes.json
+          git commit -q -m "Historique des prix"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            push -q --force "https://github.com/$GITHUB_REPOSITORY.git" prix-data
+        env:
+          GH_TOKEN: ${{ github.token }}
