@@ -8,6 +8,18 @@
   "prix_minimum": 20,
   "alertes_max_par_passage": 10,
   "mots_exclus": ["reconditionn", "occasion", "refurb", "licence", "coque", "housse", "etui", "protection d'ecran", "verre trempe", "valise", "coussinet"],
+  "rapide": {
+    "topachat": ["micro_puis_rubrique_est_wgfx_pcie", "micro_puis_rubrique_est_w_ssd", "micro_puis_rubrique_est_wpr", "peripheriques_puis_rubrique_est_w_moni", "ordinateurs_puis_rubrique_est_wport"],
+    "materiel": ["disque-ssd/l429", "processeur/l441", "memoire/l442"],
+    "leclerc": ["smartphone-samsung", "iphone", "ecran-pc", "tv-oled", "playstation-5"]
+  },
+  "ebay": {
+    "produits_par_passage": 60,
+    "prix_reference_min": 50,
+    "ecart_pct": 60,
+    "avis_vendeur_min": 100,
+    "note_vendeur_min": 98
+  },
   "sites": {
     "topachat": {
       "pages": 2,

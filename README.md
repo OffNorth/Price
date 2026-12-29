@@ -40,7 +40,37 @@ site et s'arrête dès qu'un site le refuse.
 - Sur Materiel.net, seule une quinzaine de prix par rubrique est visible.
 - Dans un dépôt public, GitHub suspend les tâches programmées après 60 jours sans activité.
 
-## En local
+## Sur un PC Windows
+
+Créer `lancer.bat` (ignoré par git, il contient vos secrets ; ne le partagez pas) :
+
+    @echo off
+    cd /d C:\Price
+    set PYTHONUTF8=1
+    set "DISCORD_WEBHOOK_URL=..."
+    set "EBAY_CLIENT_ID=..."
+    set "EBAY_CLIENT_SECRET=..."
+    python -m veille %*
+
+| Commande | Effet |
+|---|---|
+| `lancer.bat` | passage complet, puis eBay si ses clés sont présentes |
+| `lancer.bat --rapide` | seulement les rubriques `rapide` de `config.json` |
+| `lancer.bat --test-discord` | message d'essai |
+| `lancer.bat --test-ebay` | vérifie les clés eBay |
+
+Deux passages ne tournent jamais en même temps : le second est ignoré.
+
+## eBay
+
+Le bot cherche sur eBay.fr, par code-barres, les produits vendus par les enseignes elles-mêmes, et signale les annonces
+neuves en achat immédiat au moins 60 % moins chères, livraison comprise si elle est connue. Les petits vendeurs et les
+titres qui ne correspondent pas sont écartés. Une alerte eBay reste toujours « à vérifier ».
+
+- Il faut des clés **Production** d'un compte développeur eBay. Limite par défaut : 5 000 appels par jour.
+- Aucun prix eBay n'entre dans l'historique. eBay n'est pas branché sur GitHub Actions, car le dépôt publie ses résultats.
+- 60 produits par passage, à tour de rôle. Seuls ceux dont le code-barres est affiché en liste (E.Leclerc) sont cherchés.
+
+## Tests
 
     python -m unittest
-    python -m veille

@@ -7,9 +7,10 @@ import unittest
 import urllib.error
 from contextlib import redirect_stdout
 
-from veille import analyse, discord, stockage
+from veille import analyse, discord, ebay, stockage
 from veille.__main__ import passage
 from veille.reseau import Client, Robots, SiteBloque
+from veille.verrou import verrou
 from veille.sites import lire_fiche, lire_leclerc, lire_materiel, lire_topachat
 
 CFG = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config.json"), encoding="utf-8"))
@@ -197,6 +198,77 @@ class Passage(unittest.TestCase):
         e = self.etat()
         self.lancer(e, 50, 50, envoi=False)
         self.assertEqual(len(self.lancer(e, 50, 50)), 1)
+
+
+class Verrou(unittest.TestCase):
+    def test_un_seul_passage_et_verrou_perime(self):
+        with tempfile.TemporaryDirectory() as d:
+            with verrou(d) as a, verrou(d) as b:
+                self.assertEqual((a, b), (True, False))
+            chemin = os.path.join(d, "passage.lock")
+            self.assertFalse(os.path.exists(chemin))
+            open(chemin, "w").close()
+            os.utime(chemin, (0, 0))
+            with verrou(d) as c:
+                self.assertTrue(c)
+
+
+class EbayTest(unittest.TestCase):
+    REF = {"nom": "Ecran MSI MAG 275CQF E18", "ean": "4711377289573", "prix": 200.0, "jours": 10, "url": "u"}
+
+    def annonce(self, prix="60.00", **k):
+        return {"title": "MSI MAG 275CQF E18 27 pouces neuf", "itemWebUrl": "https://www.ebay.fr/itm/1?hash=x",
+                "conditionId": "1000", "price": {"value": prix, "currency": "EUR"},
+                "seller": {"username": "jean", "feedbackScore": 500, "feedbackPercentage": "99.5"},
+                "shippingOptions": [{"shippingCost": {"value": "10.00", "currency": "EUR"}}], **k}
+
+    def examiner(self, a):
+        return ebay.examiner(a, self.REF, CFG, ebay.DEFAUT, "t")
+
+    def test_annonce_retenue_livraison_comprise_sans_nom_de_vendeur(self):
+        a = self.examiner(self.annonce())
+        self.assertEqual((a["prix_observe"], a["ecart_pct"], a["severite"]), (70.0, 65.0, "a_verifier"))
+        self.assertNotIn("jean", json.dumps(a) + json.dumps(discord.message(a)))
+
+    def test_annonces_ecartees(self):
+        for k in ({"prix": "75.00"}, {"title": "Pied pour ecran MSI"}, {"title": "Housse MSI MAG 275CQF"},
+                  {"conditionId": "3000"}, {"seller": {"feedbackScore": 3, "feedbackPercentage": "100"}},
+                  {"seller": {}}, {"price": {"value": "60", "currency": "USD"}}):
+            self.assertIsNone(self.examiner(self.annonce(**k)), k)
+
+    def test_requete(self):
+        urls = []
+
+        def ouvrir(req, timeout):
+            urls.append(req.full_url)
+            corps = {"access_token": "J"} if "oauth2" in req.full_url else {"total": 0}
+            return io.BytesIO(json.dumps(corps).encode())
+        api = ebay.Ebay("a", "b", 0, ouvrir)
+        self.assertEqual(api.chercher("4711377289573", 80), [])
+        api.chercher("0740617346602", 80)
+        self.assertEqual(len(urls), 3)
+        self.assertIn("q=4711377289573", urls[1])
+        self.assertIn("gtin=740617346602", urls[2])
+
+    def test_passage_rotation_doublons_et_panne(self):
+        etat = {"produits": {}, "alertes": {}}
+        for i in range(3):
+            stockage.enregistrer(etat, f"u{i}", offre(nom=self.REF["nom"], prix=200.0, ean=f"471137728957{i}"), "2026-12-29")
+        stockage.enregistrer(etat, "tiers", offre(prix=200.0, ean="4711377289999", vendeur="Tiers"), "2026-12-29")
+        cherches, envois, soi = [], [], self
+
+        class Api:
+            def chercher(self, ean, prix_max):
+                cherches.append(ean[-1])
+                if len(cherches) == 4:
+                    raise ebay.ErreurEbay("HTTP 429")
+                return [soi.annonce()]
+        cfg = {**CFG, "ebay": {"produits_par_passage": 2}}
+        with redirect_stdout(io.StringIO()):
+            for _ in range(2):
+                ebay.passage(Api(), etat, cfg, JOUR, stockage.deja_signalee, lambda a: envois.append(a) or True, "2026-12-22")
+        self.assertEqual((cherches, len(envois), etat["ebay_curseur"]), (["0", "1", "2", "0"], 1, 0))
+        self.assertNotIn("https://www.ebay.fr/itm/1", etat["produits"])
 
 
 if __name__ == "__main__":

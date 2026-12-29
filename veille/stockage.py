@@ -31,6 +31,9 @@ def passe(etat, cle, jour):
 def enregistrer(etat, cle, offre, jour):
     p = etat["produits"].setdefault(cle, {"h": {}})
     p["n"] = offre["nom"]
+    if offre.get("ean"):
+        p["e"] = offre["ean"]
+    p["m"] = int(offre["vendeur"] == offre["nom_site"])  # vendu par l'enseigne elle-même
     p["h"][jour] = min(offre["prix"], p["h"].get(jour, offre["prix"]))
 
 
